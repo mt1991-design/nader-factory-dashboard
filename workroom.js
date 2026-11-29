@@ -136,6 +136,9 @@ buildFilters=function(){ _buildFilters.apply(this,arguments);
     b.setAttribute("aria-pressed",String(salesStatuses.has(k)));
     if(k==="drawn"){const t=drawingTally();b.innerHTML=`Drawing complete <span class="wr-mini"><i style="width:${t.all?Math.round(t.done/t.all*100):0}%"></i></span><span class="wr-c">${t.done}/${t.all}</span>`;}
     else{let n=base.filter(o=>matchOne(o,k)).length;
+      /* 29 Nov 2026 (Mariam): "Needs drawing" counts PIECES, like "Drawing complete" and the Drawing stage in the panel above
+         (an order with 2 undrawn pieces = 2) — the list still shows the orders */
+      if(k==="needsdrawing")n=base.filter(o=>!o.isDraft&&o.state==="open").reduce((t,o)=>t+o.items.filter((it,i)=>isFurnitureLine(it.product)&&!((o.prod_stages||[])[i]>0)&&!lineDrawn(o,i)).length,0);
       /* 27 Nov 2026: Shipped counts every 2026 delivered order, not only the last 3 days */
       if(k==="shipped"&&salesView!=="drafts"&&typeof SHIPPED_OLD!=="undefined"&&SHIPPED_OLD)n+=SHIPPED_OLD.filter(o=>salesMonth==="all"||(o.date||"").slice(0,7)===salesMonth).length;
      b.insertAdjacentHTML("beforeend",` <span class="wr-c">${n}</span>`);}
