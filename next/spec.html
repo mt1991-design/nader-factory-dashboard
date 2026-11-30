@@ -3117,6 +3117,14 @@ function planFromState(st,d,disp){
   const last=disp&&disp.length&&d===disp[disp.length-1], ms=st&&st.f&&st.f["mod-state"];
   return (build&&last&&ms&&typeof NaderBuildPlan!=="undefined"&&NaderBuildPlan.count(ms))?String(ms):"";
 }
+/* 30 Nov (Abdul, #29293091): two lines with the SAME name (a 200 cm and a 240 cm + ottoman Mapleton) both took the FIRST
+   line's form answers. The 2nd "Mapleton Sofa" in the order = the 2nd "Mapleton Sofa" on the form. */
+function formLine(disp,o,i){
+  const items=(o&&o.items)||[],it=items[i]||{},name=it.product;i=i|0;
+  const k=items.slice(0,i).filter(x=>x&&x.product===name).length;
+  const same=disp.filter(x=>x&&x.product_name===name);
+  return same[k]||(disp[i]&&disp[i].product_name===name?disp[i]:null)||same[0]||disp[i];
+}
 async function fromOrder(o,i){
   const it=(o.items||[])[i]||{product:"Unknown product"};
   const O=blankOrder(it.product);O.orderedAs=it.product;
@@ -3145,7 +3153,7 @@ async function fromOrder(o,i){
     try{
       const r=await fetch("/api/formstate?id="+encodeURIComponent(o.edit_state),{credentials:"same-origin"});const j=await r.json();
       const st=decodeState(j.state);const disp=(st&&st.display)||[];
-      const d=disp.find(x=>x&&x.product_name===it.product)||disp[i];
+      const d=formLine(disp,o,i);
       if(st&&st.f){const f=st.f;
         O.cust.agent=f["ord-agent"]||O.cust.agent;O.cust.showroom=f["ord-showroom"]||"";
         O.cust.emirate=f["ord-emirate"]||O.cust.emirate;O.cust.area=[f["ord-area"],f["ord-city"]].filter(Boolean).join(", ")||O.cust.area;
@@ -4061,7 +4069,7 @@ async function boot(){
     const o=(d.orders||d.drafts||[]).find(x=>x.order===Q.o);
     if(o&&o.edit_state){const fr=await fetch("/api/formstate?id="+encodeURIComponent(o.edit_state),{credentials:"same-origin"});const fj=await fr.json();
       const st=decodeState(fj.state),disp=(st&&st.display)||[],it=(o.items||[])[Q.i|0]||{};
-      const dd=disp.find(x=>x&&x.product_name===it.product)||disp[Q.i|0];
+      const dd=formLine(disp,o,Q.i|0);
       const sp=(dd&&dd.spec)||{},add=[];
       if(!ORDER.model&&!ORDER.buildPlan){const bp=planFromState(st,dd,disp);if(bp){ORDER.buildPlan=bp;window.__saveAfterStart=true;}}   /* 19 Oct: saved Build sheets get their plan */
       Object.keys(sp).forEach(k=>{const v=String(sp[k]||"").trim();if(!v)return;
