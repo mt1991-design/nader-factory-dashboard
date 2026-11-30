@@ -51,7 +51,9 @@ function checkPassword(user, password) {
   } catch (e) { return false; }
 }
 
-app.use(express.json({ limit: '8mb' }));
+/* 30 Nov 2026: the delivery form sends up to 10 photos at once — it gets a bigger limit; everything else stays at 8 MB */
+const jsonSmall = express.json({ limit: '8mb' }), jsonPod = express.json({ limit: '40mb' });
+app.use((req, res, next) => (req.method === 'POST' && req.path === '/api/pod' ? jsonPod : jsonSmall)(req, res, next));
 
 /* ---------- gzip: JSON + HTML shrink ~5–8× over the wire (built-in zlib, no extra package) ---------- */
 const zlib = require('zlib');
@@ -1355,7 +1357,8 @@ app.post('/api/pod', async (req, res) => {
   if (b.agree !== true) return res.status(400).json({ ok: false, error: 'The customer must tick “I agree”' });
   const sig = dataUrlBuf(b.signature, /png/);
   if (!sig || !isImg(sig.buf) || sig.buf.length > 600e3) return res.status(400).json({ ok: false, error: 'The customer must sign' });
-  const photos = (Array.isArray(b.photos) ? b.photos : []).slice(0, 4).map(u => dataUrlBuf(u)).filter(p => p && isImg(p.buf) && p.buf.length < 3e6);
+  const photos = (Array.isArray(b.photos) ? b.photos : []).slice(0, 10)   /* 30 Nov 2026 (Mariam): up to 10 photos */
+   .map(u => dataUrlBuf(u)).filter(p => p && isImg(p.buf) && p.buf.length < 3e6);
   if (!photos.length) return res.status(400).json({ ok: false, error: 'Add a photo of the delivery' });
   try {
     const o = await podOrder(b.no);

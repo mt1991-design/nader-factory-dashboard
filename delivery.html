@@ -83,10 +83,11 @@ label.lbl{display:block;font-size:15px;font-weight:600;margin:12px 0 6px;color:v
 
   <section class="card" id="c3">
     <h2><span class="num"><span>3</span></span> Photo of the delivery</h2>
-    <div style="font-size:15px;color:var(--ink2);margin:-4px 0 10px">Take a clear photo of the furniture in the customer's home, now, with the camera.</div>
-    <label class="btn" for="cam">📷 Take photo</label>
+    <div style="font-size:15px;color:var(--ink2);margin:-4px 0 10px">Take clear photos of the furniture in the customer's home, now, with the camera — up to 10.</div>
+    <label class="btn" for="cam" id="camBtn">📷 Take photo</label>
     <input type="file" id="cam" accept="image/*" capture="environment" hidden>
     <div class="msg bad" id="camMsg"></div>
+    <div id="photoCount" style="font-size:14px;color:var(--ink2);margin-top:8px"></div>
     <div class="photos" id="photos"></div>
   </section>
 
@@ -143,19 +144,25 @@ async function check(){const v=$("no").value.replace(/\D/g,""),m=$("noMsg");
   }catch(e){m.className="msg bad";m.textContent="No internet — try again";}
   update();}
 
+/* 30 Nov 2026 (Mariam): up to 10 photos per delivery (was 4) */
+const MAXP=10;
 /* 3: photos — made smaller on the phone (max 1600 px) so they upload fast */
 /* 28 Nov 2026 (Mariam): camera only — no uploading from the gallery. The button opens the camera; a photo that wasn't
    taken just now (an older picture picked another way) is refused. */
-function addFiles(files){$("camMsg").textContent="";[...files].forEach(f=>{if(!/^image\//.test(f.type||"image/"))return;if(S.photos.length>=4)return;
+function addFiles(files){$("camMsg").textContent="";[...files].forEach(f=>{if(!/^image\//.test(f.type||"image/"))return;if(S.photos.length>=MAXP){$("camMsg").textContent="That's the most — "+MAXP+" photos.";return;}
   if(f.lastModified&&Date.now()-f.lastModified>10*60*1000){$("camMsg").textContent="Please take a NEW photo now with the camera — older photos can't be used.";return;}
   const url=URL.createObjectURL(f),img=new Image();
   img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    if(S.photos.length<4)S.photos.push(c.toDataURL("image/jpeg",0.82));drawPhotos();update();};
+    if(S.photos.length<MAXP)S.photos.push(c.toDataURL("image/jpeg",0.82));drawPhotos();update();};
   img.onerror=()=>{URL.revokeObjectURL(url);alert("That photo could not be opened — please take it again.");};
   img.src=url;});}
 $("cam").addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});
-function drawPhotos(){$("photos").innerHTML=S.photos.map((p,i)=>'<div><img src="'+p+'" alt="Photo '+(i+1)+'"><button type="button" aria-label="Remove photo" data-i="'+i+'">✕</button></div>').join("");
+drawPhotos();
+function drawPhotos(){const n=S.photos.length,full=n>=MAXP;
+  $("photoCount").textContent=n?n+" of "+MAXP+" photos"+(full?" — that's the most":" — you can take more"):"Up to "+MAXP+" photos";
+  $("camBtn").textContent=full?"✓ "+MAXP+" photos taken":(n?"📷 Take another photo":"📷 Take photo");$("camBtn").style.opacity=full?".55":"";$("camBtn").style.pointerEvents=full?"none":"";$("cam").disabled=full;
+  $("photos").innerHTML=S.photos.map((p,i)=>'<div><img src="'+p+'" alt="Photo '+(i+1)+'"><button type="button" aria-label="Remove photo" data-i="'+i+'">✕</button></div>').join("");
   $("photos").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.photos.splice(+b.dataset.i,1);drawPhotos();update();});}
 
 /* 4: customer name, agree, signature */

@@ -27,7 +27,7 @@ h3{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold
 .terms .tick{font-weight:700;color:#2f7a3a;margin-top:6px}
 .issues{background:#fff6e5;border:1px solid #f0d9a8;border-radius:6px;padding:10px 12px}
 .sig{border:1px solid var(--line);border-radius:6px;padding:6px;display:inline-block;background:#fff}.sig img{display:block;max-width:100%;max-height:150px}
-.photos{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.photos a{display:block}.photos img{width:100%;border-radius:6px;border:1px solid var(--line);display:block}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.photos a{display:block}.photos img{width:100%;border-radius:6px;border:1px solid var(--line);display:block}
 .foot{margin-top:14px;font-size:11px;color:#a39a89}
 .msg{background:#fff;border-radius:10px;padding:24px;text-align:center}
 @media (max-width:600px){.grid{grid-template-columns:1fr}.grid div:nth-child(odd){border-right:none}.photos{grid-template-columns:1fr}}
@@ -54,7 +54,7 @@ out.innerHTML=d.list.map((r,n)=>'<section class="doc">'
   +(r.issues?'<h3>What the customer noted</h3><div class="issues">'+esc(r.issues).replace(/\n/g,"<br>")+'</div>':'')
   +'<h3>Delivery terms the customer agreed to</h3><div class="terms">'+esc(r.terms)+((r.termsPoints||[]).length?'<ul style="margin:6px 0 4px;padding-left:20px">'+r.termsPoints.map(p=>'<li>'+esc(p)+'</li>').join("")+'</ul>':'')+(r.termsUrl?'<div style="margin-top:4px">Full terms: <a href="'+esc(r.termsUrl)+'" target="_blank" rel="noopener">'+esc(r.termsUrl.replace(/^https?:\/\//,''))+'</a></div>':'')+'<div class="tick">☑ “I agree” ticked by the customer</div></div>'
   +'<h3>Customer signature</h3><div class="sig"><img src="'+img(r.signature)+'" alt="Customer signature"></div>'
-  +'<h3>Photo'+((r.photos||[]).length>1?'s':'')+' of the delivery</h3><div class="photos">'+(r.photos||[]).map((p,i)=>'<a href="'+img(p)+'" target="_blank" rel="noopener"><img src="'+img(p)+'" alt="Delivery photo '+(i+1)+'"></a>').join("")+'</div>'
+  +'<h3>Photo'+((r.photos||[]).length>1?'s':'')+' of the delivery'+((r.photos||[]).length>1?' ('+r.photos.length+')':'')+'</h3><div class="photos">'+(r.photos||[]).map((p,i)=>'<a href="'+img(p)+'" target="_blank" rel="noopener"><img src="'+img(p)+'" alt="Delivery photo '+(i+1)+'"></a>').join("")+'</div>'
   +'<div class="foot">Sent from the delivery form on '+when(r.at)+' (UAE time) · terms version '+esc(r.termsVersion||"")+' · this record cannot be edited.</div>'
   +'</section>').join("");
 })();
