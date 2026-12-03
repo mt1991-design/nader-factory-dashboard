@@ -133,6 +133,15 @@
   .oditems th{text-align:left;font:600 10px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:5px 8px;border-bottom:1px solid var(--panelline)}
   .oditems td{padding:7px 8px;border-bottom:1px solid var(--panelline);vertical-align:top}
   .linkbtn{background:none;border:none;color:var(--ox);font:600 12px var(--ui);cursor:pointer;padding:0;white-space:nowrap}
+  /* 3 Dec 2026 (Abdul): the row buttons were on one unbreakable line, so on a narrower screen the red Spec button was pushed off the
+     right edge. Now Spec comes first and the buttons wrap/stack inside a fixed-width column, so they always fit. */
+  .actstd{width:118px;min-width:118px;text-align:right}
+  #salesrows .editchip{white-space:normal;max-width:190px}
+  @media (max-width:1200px){#salesrows .promisetd{white-space:normal;min-width:84px}#salesrows .promise.ready{white-space:normal;max-width:110px}#salesrows .tagchips{flex-wrap:wrap;max-width:130px}#salesrows .tagchip{max-width:126px}}
+  .acts{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  /* the buttons column is pinned to the right edge, so even when the table has to scroll sideways the Spec button stays on screen */
+  #salestable td.actstd{position:sticky;right:0;z-index:1;background:var(--panel);box-shadow:-10px 0 12px -10px rgba(0,0,0,.18)}
+  .acts>*{margin:0!important}
   .specbtn{flex:0 0 auto;background:var(--ox);color:#fff;border:1px solid var(--ox);border-radius:7px;font:600 11.5px var(--ui);padding:6px 12px;cursor:pointer;white-space:nowrap;letter-spacing:.02em}
   .specbtn:hover{background:#4a1017}
   .specbtn.done{background:transparent;color:#2f7a3a;border-color:#2f7a3a}
@@ -5589,15 +5598,15 @@ function renderSalesDash(){const q=($("salessearch").value||"").toLowerCase(),tb
     const xtra=(i===0&&!o.isDraft&&ROLE!=="factory"&&o.state==="open")?'<div onclick="event.stopPropagation()" style="margin-top:6px"><button type="button" class="dbtn" onclick="chgOpen('+oi+')">✎ Change order</button><div id="chg-'+oi+'" hidden></div></div>':"";
     const statusCell=i===0?('<span class="pill '+st.cls+'">'+st.txt+'</span>'+draw+sig+(i===0?editChip(o):"")+payCtrl+balCtrl+xtra):"";
     const prod=esc(it.product)+qtyChip(it)+(itemTag(o,i)?' <span class="muted">'+itemTag(o,i).trim()+"</span>":"")+drawTypeChip(it.product,o,i)+(o.isDraft?"":drawCtl(o,i,oi))+fabricNotesAfter(o,i)+webOpts(it);
-    html+='<tr data-oi="'+oi+'" onclick="salesRowClick(this)"><td class="ono">'+(i===0?esc(o.order):"")+'</td><td>'+prod+'</td><td>'+(i===0?esc(o.customer||""):"")+'</td><td class="promisetd">'+(i===0?promiseCell(o):"")+'</td><td>'+(i===0?esc(o.date||""):"")+'</td><td>'+statusCell+'</td><td style="text-align:right;white-space:nowrap">'+onlineTag+editBtn+pdfLink+(i===0?podBtn(o,o.state==="shipped"):"")+'<button class="'+specCls+'" onclick="event.stopPropagation();specLineItem(\''+oq+'\','+i+')">'+specTxt+'</button></td></tr>';
+    html+='<tr data-oi="'+oi+'" onclick="salesRowClick(this)"><td class="ono">'+(i===0?esc(o.order):"")+'</td><td>'+prod+'</td><td>'+(i===0?esc(o.customer||""):"")+'</td><td class="promisetd">'+(i===0?promiseCell(o):"")+'</td><td>'+(i===0?esc(o.date||""):"")+'</td><td>'+statusCell+'</td><td class="actstd"><div class="acts"><button class="'+specCls+'" onclick="event.stopPropagation();specLineItem(\''+oq+'\','+i+')">'+specTxt+'</button>'+onlineTag+editBtn+pdfLink+(i===0?podBtn(o,o.state==="shipped"):"")+'</div></td></tr>';
   });});
   if(salesView==="orders"&&salesStatuses.has("shipped")){
     if(!SHIPPED_OLD){loadShippedOld();html+='<tr><td colspan="7" class="muted" style="padding:12px 10px">Loading older delivered orders…</td></tr>';}
     else SHIPPED_OLD.filter(o=>salesMonth==="all"||(o.date||"").slice(0,7)===salesMonth).forEach((o,k)=>{const oi=SHIPPED_OLD.indexOf(o);o.items.forEach((it,i)=>{if(it.note)return;
       const hay=(o.order+" "+it.product+" "+(o.customer||"")).toLowerCase();if(q&&hay.indexOf(q)<0)return;shown++;
       const has=SAVED_SPECS.has(specKey(lineId(o,i)));
-      html+='<tr class="oldship"><td class="ono">'+(i===0||k<0?esc(o.order):"")+'</td><td>'+esc(it.product||"")+(+it.qty>1?' <b>×'+esc(it.qty)+'</b>':'')+(it.variant?' <span class="muted">'+esc(it.variant)+'</span>':'')+'</td><td>'+esc(o.customer||"")+'</td><td class="promisetd"><span class="muted">'+(o.fulfilled?'Delivered '+esc(o.fulfilled):'Delivered')+'</span></td><td>'+esc(o.date||"")+'</td><td><span class="pill pass">Shipped</span></td><td style="text-align:right;white-space:nowrap">'+(i===0?podBtn(o,true):'')
-        +(has?'<button class="specbtn" style="background:#5b6b7c;border-color:#5b6b7c" title="Read-only picture of the spec sheet, with the team\'s comments" onclick="snapSpec('+oi+','+i+')">🖼 Spec picture</button>':'<span class="muted" style="font-size:11px">No spec sheet</span>')+'</td></tr>';});});}
+      html+='<tr class="oldship"><td class="ono">'+(i===0||k<0?esc(o.order):"")+'</td><td>'+esc(it.product||"")+(+it.qty>1?' <b>×'+esc(it.qty)+'</b>':'')+(it.variant?' <span class="muted">'+esc(it.variant)+'</span>':'')+'</td><td>'+esc(o.customer||"")+'</td><td class="promisetd"><span class="muted">'+(o.fulfilled?'Delivered '+esc(o.fulfilled):'Delivered')+'</span></td><td>'+esc(o.date||"")+'</td><td><span class="pill pass">Shipped</span></td><td class="actstd"><div class="acts">'+(i===0?podBtn(o,true):'')
+        +(has?'<button class="specbtn" style="background:#5b6b7c;border-color:#5b6b7c" title="Read-only picture of the spec sheet, with the team\'s comments" onclick="snapSpec('+oi+','+i+')">🖼 Spec picture</button>':'<span class="muted" style="font-size:11px">No spec sheet</span>')+'</div></td></tr>';});});}
   tb.innerHTML=shown?html:'<tr><td colspan="7" class="muted" style="padding:16px 10px">No '+(salesView==="drafts"?"draft orders":"orders")+' to show'+(q||salesMonth!=="all"||salesStatuses.size>0?' matching your filters':'')+'.</td></tr>';
   const cnt=$("salescount");if(cnt)cnt.textContent=shown+" line"+(shown===1?"":"s");
 }
