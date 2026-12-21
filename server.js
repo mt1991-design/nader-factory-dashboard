@@ -31,7 +31,8 @@ const USERS = {
   /* generic "admin" login switched off 1 Oct 2026 (replaced by personal admin logins) */
   // admin: { name: "Admin", roles: ["sales", "factory", "admin"], salt: "52009a8101b9e4013040a20e6e08f105", hash: "4b55e70893e982a4e49d0a980dc80cd079fe1967c65d29e2565527fcbe8269fa" },
   mohammed: { name: "Mohammed", roles: ["sales"], salt: "dde948d96b635c2926863aa5516879bf", hash: "4361273ee51ee4e4f5dde4e61e77b1a0af3a2f2d9dd154bf27ffb3e83644bb4a" },
-  abdul: { name: "Abdul", roles: ["sales", "factory"], salt: "12ec47476e4396b29e5c7f78b2dbc8fd", hash: "3feffd85233dcfff44cf07516386e145442ede8d8e8987eb9bf1fbe649a19d72" },
+  abdul: { name: "Abdul", roles: ["sales", "factory"], can: ["newdrawing"],   /* 21 Dec 2026 (Mariam): Abdul may use ✎ New drawing (not admin) */
+    salt: "12ec47476e4396b29e5c7f78b2dbc8fd", hash: "3feffd85233dcfff44cf07516386e145442ede8d8e8987eb9bf1fbe649a19d72" },
   zahak: { name: "Zahak", roles: ["sales"], salt: "66f2715a7c0fe3bc6c78890b3df37dba", hash: "8c06bec3f7dcfb41a87a395e7c32385e728ba2a88f7f49a12ede9196c88c5675" },
   adnan: { name: "Adnan", roles: ["sales"], salt: "c86ed9e0fa1404b6e4c79d9dafd04c8d", hash: "bce48af9049f4f1328048e3b7e764e53042e821c9f91f73185c2c7cb9a297e0c" },
   nizam: { name: "Nizam", roles: ["sales"], salt: "a08a275b45d6aad0c3e632cdb4123633", hash: "07248fd3a04274086b2b4dd47cd2d7dba648ee46da90d7ca281b9fc655cedd9b" },
@@ -158,7 +159,7 @@ app.post('/api/login', (req, res) => {
   }
   setSessionCookie(res, uname);
   logEvent(uname, 'login', { ip: clientIp(req), name: user.name });
-  res.json({ ok: true, username: uname, name: user.name, roles: user.roles });
+  res.json({ ok: true, username: uname, name: user.name, roles: user.roles, can: user.can || [] });
 });
 
 // Restore an existing session on page load/refresh, and slide it forward 12h on use.
@@ -169,7 +170,7 @@ app.get('/api/session', (req, res) => {
   const user = sess && USERS[sess.u];
   if (!user) return res.json({ ok: false });
   setSessionCookie(res, sess.u);
-  res.json({ ok: true, username: sess.u, name: user.name, roles: user.roles, build: BUILD });
+  res.json({ ok: true, username: sess.u, name: user.name, roles: user.roles, can: user.can || [], build: BUILD });
 });
 
 app.post('/api/logout', (req, res) => {
