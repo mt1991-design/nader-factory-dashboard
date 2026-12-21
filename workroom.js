@@ -361,6 +361,43 @@ openOrderDetail=function(o){
   if(notesEl) notesEl.insertAdjacentHTML("afterend",`<div class="odsec"><h4>Production</h4>${html}</div>`); else $("od-body").insertAdjacentHTML("afterbegin",`<div class="odsec"><h4>Production</h4>${html}</div>`);
 };
 
+/* ================= customer's other orders (21 Dec 2026, Mariam for the sales team) =================
+   Under "Customer" in the order panel: every other order with the SAME email or mobile (exact match — never by name),
+   newest first, like Shopify's customer page. Tap one to open it (or in Shopify, for older orders). Sales / admin only. */
+const custDigits=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("971")&&d.length>=11)d=d.slice(3);d=d.replace(/^0+/,"");return d.length>=7?d:"";};
+const custMail=e=>{const x=String(e||"").trim().toLowerCase();return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)?x:"";};
+let CO_TOK=0;
+function custOrdersHTML(o,list){
+  const sameNo=x=>String(x||"").replace(/\D/g,"");
+  const rows=list.filter(x=>sameNo(x.order)!==sameNo(o.order)).map(x=>{
+    const st=x.isDraft?{t:"Draft",c:"warn"}:x.cancelled?{t:"Cancelled",c:"fail"}:x.fulfillment_status==="fulfilled"?{t:"Delivered",c:"ok"}:/^paid|partially_paid$/.test(x.financial_status)?{t:x.financial_status==="paid"?"Paid":"Part paid",c:"ok"}:{t:(x.financial_status||"unpaid").replace(/_/g," "),c:"warn"};
+    const items=(x.items||[]).map(it=>esc(it.product)+((+it.qty||1)>1?" ×"+it.qty:"")).join(", ");
+    const inList=(typeof SHOPIFY!=="undefined"?SHOPIFY:[]).some(y=>sameNo(y.order)===sameNo(x.order)&&!!y.isDraft===!!x.isDraft);
+    const open=inList?`onclick="openCustOrder('${esc(x.order).replace(/'/g,"")}',${x.isDraft?1:0})"`:(x.admin_url?`onclick="window.open('${esc(x.admin_url)}','_blank','noopener')"`:"");
+    return `<button type="button" class="wr-co" ${open} title="${inList?"Open this order":"Open in Shopify"}"><span class="wr-co-h"><b>${esc(x.order)}</b><span class="pill ${st.c}">${esc(st.t)}</span><span class="wr-co-d">${esc(x.date||"")}</span><span class="wr-co-t">${x.total?esc(fmtMoney(x.total,x.currency)):""}${inList?"":" ↗"}</span></span><span class="wr-co-i">${items||"—"}</span>${(x.by||[]).length?`<span class="wr-co-m">matched by ${esc(x.by.join(" + "))}</span>`:""}</button>`;}).join("");
+  const n=list.filter(x=>sameNo(x.order)!==sameNo(o.order)).length, spent=list.filter(x=>!x.isDraft&&!x.cancelled&&/paid/.test(x.financial_status||"")).reduce((a,x)=>a+(+x.total||0),0);
+  return `<h4>Other orders from this customer <span class="muted" style="font-weight:400">· ${n}${spent?" · "+esc(fmtMoney(spent,(list[0]||{}).currency||"AED"))+" paid in all":""}</span></h4>`+(n?`<div class="wr-colist">${rows}</div>`:`<div class="muted" style="font-size:13px">No other orders with this email or mobile.</div>`);
+}
+window.openCustOrder=function(no,draft){const d=s=>String(s||"").replace(/\D/g,"");const x=(typeof SHOPIFY!=="undefined"?SHOPIFY:[]).find(y=>d(y.order)===d(no)&&!!y.isDraft===!!draft);if(x)openOrderDetail(x);};
+const _openDetailCO=openOrderDetail;
+openOrderDetail=function(o){
+  _openDetailCO(o);
+  if(!USER||!(USER.roles.indexOf("sales")>=0||USER.roles.indexOf("admin")>=0))return;
+  const em=custMail(o.email), ph=custDigits(o.phone); if(!em&&!ph)return;
+  const custSec=[...document.querySelectorAll("#od-body .odsec")].find(s=>{const h=s.querySelector("h4");return h&&h.textContent.trim()==="Customer";});
+  if(!custSec)return;
+  const sec=document.createElement("div"); sec.className="odsec wr-cosec"; sec.innerHTML=`<h4>Other orders from this customer</h4><div class="muted" style="font-size:13px">Looking up this customer’s orders…</div>`;
+  custSec.after(sec); const tok=++CO_TOK;
+  /* open drafts are already on the dashboard: match them here, the same exact way */
+  const drafts=(typeof SHOPIFY!=="undefined"?SHOPIFY:[]).filter(y=>y.isDraft&&((em&&custMail(y.email)===em)||(ph&&custDigits(y.phone)===ph))).map(y=>({order:y.order,isDraft:1,date:y.date,total:y.total,currency:y.currency,
+    items:(y.items||[]).map(it=>({product:it.product,qty:it.qty})),by:[em&&custMail(y.email)===em?"email":"",ph&&custDigits(y.phone)===ph?"mobile":""].filter(Boolean)}));
+  fetch("/api/customer_orders?"+new URLSearchParams({email:o.email||"",phone:o.phone||""}),{credentials:"same-origin"}).then(r=>r.json()).then(d=>{
+    if(tok!==CO_TOK||!sec.isConnected)return;
+    if(!d||!d.ok){sec.innerHTML=`<h4>Other orders from this customer</h4><div class="muted" style="font-size:13px">${d&&d.warming?"Still loading the order history — open this order again in a minute.":"Couldn’t load them just now — try again in a minute."}</div>`;return;}
+    sec.innerHTML=custOrdersHTML(o,drafts.concat(d.orders||[]));
+  }).catch(()=>{if(tok===CO_TOK&&sec.isConnected)sec.innerHTML=`<h4>Other orders from this customer</h4><div class="muted" style="font-size:13px">Couldn’t load them just now — try again in a minute.</div>`;});
+};
+
 /* ================= toast / confetti ================= */
 let tEl,tTimer;
 /* pop-up notifications switched off (Mariam: not needed) — kept as a no-op so callers stay simple */

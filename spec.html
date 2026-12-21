@@ -1707,7 +1707,8 @@ const LilyDraw=WarpDraw.make({
       return false;}
     if(+V.CA===0&&mx<=18.1&&My<=98.1)return true;                                     // arm (plan)
     if(+V.OA===0&&mn>=281.9&&My<=98.1)return true;
-    if(!+V.OT&&mn>=193.9&&my>=97.9)return true;                                       // ottoman left off
+    /* ottoman left off: only the ottoman goes — the last seat's and the arm's own front edges (y 98) stay (21 Dec 2026, Mariam: #29292860 top view was open at the front) */
+    if(!+V.OT&&mn>=193.9&&my>=97.9&&(My>98.5||mx-mn>100))return true;
     return false;},
   extraTop(V,c){const {X,Y}=c,P=(x,y)=>X(x).toFixed(1)+","+Y(y).toFixed(1);let d="";
     const a=LI_AC(V),r=2.6,bow=1.65;   /* back cushions: one per seat, straight from the DWG (repeated per seat) */
@@ -2262,6 +2263,8 @@ const LuxeDraw=WarpDraw.make({
     o+=K.chainV([Y(0),Y(V.B),Y(V.D)],xP-out*G,xP,[F(V.B),F(V.D-V.B)]);
     o+=K.chainV([Y(0),Y(V.D)],xP-out*2*G,xP,[F(V.D)]);
     o+=K.innerV([Y(V.B),Y(V.B+V.BC),Y(V.D)],X(V.W-b-w[w.length-1]/2),[F(V.BC),F(V.D-V.B-V.BC)]);
+    /* the block in front is the Luxe OTTOMAN (a separate piece in the DWG) — say so on the drawing (Mariam 21 Dec) */
+    if(V.side!=="N")o+=`<text x="${X((a+w[0])/2).toFixed(1)}" y="${Y((V.D+V.RL)/2).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="700" fill="#1c1a17">Ottoman</text>`;
     return o;
   },
   dimsFront(V,c){
@@ -2276,7 +2279,7 @@ const LuxeDraw=WarpDraw.make({
     const e=[],w=LX_SEATS(V);
     if(Math.min(...w)<45)e.push("Width too small for "+V.n+" seats — a seat would be under 45 cm.");
     if(Math.max(...w)>130)e.push("Seats would be over 130 cm wide — add a seat.");
-    if(V.side!=="N"&&V.RL<V.D+20)e.push("Chaise length must be at least 20 cm more than the depth.");
+    if(V.side!=="N"&&V.RL<V.D+20)e.push("The ottoman must be at least 20 cm deep (depth with ottoman − sofa depth).");
     if(V.D<V.B+V.BC+30)e.push("Back + back cushion leave less than 30 cm of seat.");
     if(V.SH<V.LH+V.BH+2)e.push("Seat height must be more than feet + base + 2 cm of cushion.");
     if(V.H<V.SH+10)e.push("Overall height must be above the seat.");
@@ -2805,6 +2808,9 @@ const SAGA_FIELDS=[["Seat",[["SW","Seat width","store size"],["SDP","Seat depth"
   ["Legs",[["LT","Thickness at top",EST],["LB","Thickness at floor",EST],["BTW","Back legs at the roll","outside to outside · "+EST],["BFW","Back legs at the floor","outside to outside"],["FTW","Front legs under the seat","outside to outside"],["FFW","Front legs at the floor","outside to outside"],["KF","Front legs lean forward"],["KB","Back legs lean back"]]]];
 const KANDA_FIELDS=[["Top view",[["SHAPE","Shape","as you face it","shape"],["W","Overall width","end seats 80 · middle takes the rest"],["RL","Left chaise length","as you face it"],["RR","Right chaise length","as you face it"],["SD","Seat depth","back frame to seat front"],["D","Overall depth","back + seat depth"],["B","Back depth"],["A","Arm width","both arms"],["CA","Arm on the left","as you face it","yn"],["OA","Arm on the right","as you face it","yn"]]],
   ["Front elevation",[["H","Back cushion height","overall"],["AH","Arm height"],["SH","Seat height"],["LH","Feet height"]]]];
+/* Luxe Modular (21 Dec 2026): the block in front is a separate OTTOMAN, not a chaise — same sizes as Yokohama's, worded for it */
+const LUXE_FIELDS=[["Top view",[["W","Overall width","seats share it equally"],["RL","Depth with the ottoman","back to the ottoman's front (ottoman = this − overall depth)"],["SD","Seat depth","back frame to seat front"],["D","Overall depth","back + seat depth"],["B","Back depth"],["BC","Back cushion depth"],["A","Arm width","both arms"],["CA","Arm on the ottoman side","","yn"],["OA","Arm on the other side","","yn"]]],
+  ["Front elevation",[["H","Overall height"],["SH","Seat height"],["BH","Base height"],["LH","Feet height"]]]];
 const LILY_FIELDS=[["Top view",[["W","Overall width","seats share it equally"],["RL","Chaise length","back to chaise front"],["SD","Seat depth","back frame to seat front"],["D","Overall depth","back + seat depth"],["B","Back depth"],["BC","Back cushion depth","one per seat"],["A","Arm width","both arms"],["CA","Arm on the chaise side","","yn"],["OA","Arm on the other side","","yn"],["OT","Ottoman","in front of the last seat","yn"],["OD","Ottoman depth"],["FB","Full backrest on the chaise","cushions down the chaise side too","yn"]]],
   ["Front elevation",[["H","Overall height","top of the back"],["SH","Seat height"],["BH","Base height"],["LH","Plinth height"]]]];
 const ALARA_FIELDS=[["Top view",[["SHAPE","Shape","as you face it","shape"],["W","Overall width","seats share it equally"],["RL","Left chaise length","rounded corner · as you face it"],["RR","Right chaise length","the longer chaise gets the round end"],["SD","Seat depth","back frame to seat front"],["D","Overall depth","back + seat depth"],["B","Back depth"],["BC","Back cushion depth","inside the seat depth"],["A","Arm width","both arms"],["CA","Arm on the left","round bolster · as you face it","yn"],["OA","Arm on the right","as you face it","yn"]]],
@@ -2967,9 +2973,9 @@ const MODELS={
     sides:["N"],seats:false,fields:[["Top view",[["W","Overall width"],["D","Overall depth","back to the base front"],["B","Back depth"],["A","Arm width","both arms"]]],["Front elevation",[["H","Overall height","back & arms"],["SH","Seat height"],["BH","Base height"],["LH","Leg height","tapered legs"]]]],
     autoSpec(V){return [["Size",`${F2(V.W)} × ${F2(V.D)} cm`,1],["Configuration","Straight sofa · one long bench seat"],["Seat Depth",`${F2(V.D-V.B)} cm`],["Seat Height",`${F2(V.SH)} cm`],["Back Height",`${F2(V.H)} cm`],["Back","17 vertical channels"],["Arm Width",`${F2(V.A)} cm`]];}},
   /* 21 Dec 2026 (Mariam): "Luxe modular sofa.dwg" — the website's Luxe Modular Sofa (not the Urban Luxe Sofa) */
-  luxe:{ver:"dwg1",match:/\bluxe\s+modular\b/i,label:"Luxe Modular",name:"Luxe Modular Sofa",defaults:LUXE_DEFAULT,draw:LuxeDraw,photoSide:"R",photo:PHOTO_LUXE,
-    sides:["L","R","N"],seats:true,fields:YOKO_FIELDS,
-    autoSpec(V){return [["Size",`${V.n} Seater · ${F2(V.W)} × ${F2(V.side==="N"?V.D:V.RL)} cm`,1],["Configuration",V.side==="N"?"Straight — no chaise":V.side==="L"?"Chaise Left (LHF)":"Chaise Right (RHF)"],
+  luxe:{ownOttoman:true,ver:"dwg1",match:/\bluxe\s+modular\b/i,label:"Luxe Modular",name:"Luxe Modular Sofa",defaults:LUXE_DEFAULT,draw:LuxeDraw,photoSide:"R",photo:PHOTO_LUXE,
+    sides:["L","R","N"],seats:true,fields:LUXE_FIELDS,
+    autoSpec(V){return [["Size",`${V.n} Seater · ${F2(V.W)} × ${F2(V.side==="N"?V.D:V.RL)} cm`,1],["Configuration",V.side==="N"?"Straight — no ottoman":(V.side==="L"?"Ottoman Left (LHF)":"Ottoman Right (RHF)")+` · ottoman ${F2(V.RL-V.D)} cm deep`],
         ["Seat Depth",`${F2(V.D-V.B)} cm`],["Seat Height",`${F2(V.SH)} cm`],["Back Height",`${F2(V.H)} cm`],
         ["Seat Widths",LX_SEATS(V).map(F2).join(" · ")+" cm"],["Arm Width",armText(V,`${F2(V.A)} cm`)]];}},
   rome:{ver:"dwg1",match:/^(?!.*\b(chair|stool|bed|table)\b).*\brome\b/i,label:"Rome",name:"Rome Sofa",defaults:ROME_DEFAULT,draw:RomeDraw,photoSide:"N",photo:PHOTO_ROME,

@@ -1397,6 +1397,49 @@ app.get('/api/pod', requireAuth, async (req, res) => {
     res.json({ ok: true, list });
   } catch (e) { res.status(502).json({ ok: false, error: e.message }); }
 });
+/* 21 Dec 2026 (Mariam, for the sales team): a customer's OTHER orders, shown in the order panel. Matched ONLY on the exact
+   email (any capitals) or the exact mobile number — compared as digits, so 050 645 7861 = +971 50 645 7861 = 506457861.
+   A name alone never matches. Every order ever placed (~2,200) is kept in memory and refreshed in the background every 10 min. */
+const custPhone = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('971') && d.length >= 11) d = d.slice(3); d = d.replace(/^0+/, ''); return d.length >= 7 ? d : ''; };
+const custEmail = e => { const x = String(e || '').trim().toLowerCase(); return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x) ? x : ''; };
+const CUST_FIELDS = 'id,name,created_at,email,contact_email,phone,customer,shipping_address,billing_address,total_price,currency,financial_status,fulfillment_status,cancelled_at,line_items';
+let CUST_IDX = { at: 0, data: null, pending: null };
+function custIndexFetch() {
+  if (CUST_IDX.pending) return CUST_IDX.pending;
+  CUST_IDX.pending = shopify(`orders.json?status=any&limit=250&fields=${CUST_FIELDS}`, 40).then(list => {
+    const data = list.map(o => {
+      const c = o.customer || {}, sa = o.shipping_address || {}, ba = o.billing_address || {};
+      const nm = [c.first_name, c.last_name].filter(Boolean).join(' ') || sa.name || ba.name || '';
+      return { id: o.id, order: o.name, date: String(o.created_at || '').slice(0, 10), created_at: o.created_at, customer: nm,
+        total: o.total_price, currency: o.currency, financial_status: o.financial_status || '', fulfillment_status: o.fulfillment_status || '', cancelled: !!o.cancelled_at,
+        items: (o.line_items || []).map(li => ({ product: li.title || li.name || '', variant: li.variant_title || '', qty: li.quantity || 1 })),
+        emails: [...new Set([o.email, o.contact_email, c.email].map(custEmail).filter(Boolean))],
+        phones: [...new Set([o.phone, c.phone, sa.phone, ba.phone].map(custPhone).filter(Boolean))],
+        admin_url: `https://${STORE}/admin/orders/${o.id}` };
+    });
+    CUST_IDX = { at: Date.now(), data, pending: null }; return data;
+  }).catch(e => { CUST_IDX.pending = null; throw e; });
+  return CUST_IDX.pending;
+}
+async function custIndex() {
+  if (CUST_IDX.data) { if (Date.now() - CUST_IDX.at > 10 * 60e3) custIndexFetch().catch(() => {}); return CUST_IDX.data; }
+  return custIndexFetch();
+}
+app.get('/api/customer_orders', requireAuth, async (req, res) => {
+  if (!hasRole(req, 'sales') && !hasRole(req, 'admin')) return res.status(403).json({ ok: false, error: 'sales only' });
+  const em = custEmail(req.query.email), ph = custPhone(req.query.phone);
+  if (!em && !ph) return res.json({ ok: true, orders: [] });
+  try {
+    /* the very first build after a restart takes ~70 s (2,200 orders) — don't keep the panel waiting for it */
+    const idx = await Promise.race([custIndex(), new Promise(r => setTimeout(() => r(null), 20e3))]);
+    if (!idx) return res.json({ ok: false, warming: true, error: 'still loading the order history' });
+    const out = idx.filter(o => (em && o.emails.includes(em)) || (ph && o.phones.includes(ph))).sort(byNewest).slice(0, 60)
+      .map(o => { const { emails, phones, ...rest } = o; return Object.assign(rest, { by: [em && emails.includes(em) ? 'email' : '', ph && phones.includes(ph) ? 'mobile' : ''].filter(Boolean) }); });
+    res.json({ ok: true, orders: out, at: CUST_IDX.at });
+  } catch (e) { res.status(502).json({ ok: false, error: e.message }); }
+});
+setTimeout(() => custIndexFetch().catch(() => {}), 20e3);   // warm it shortly after start-up
+
 app.get('/api/specs', requireAuth, async (req, res) => {
   try { res.json(await workerJson('/spec')); } catch (e) { res.status(502).json({ ok: false, error: e.message }); }
 });
